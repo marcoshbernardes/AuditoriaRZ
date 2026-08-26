@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Auditoria RZ — Shortage BRMG01</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body class="viz-root">
+
+  <header class="app-header">
+    <div class="app-header__title">
+      <h1>Auditoria RZ</h1>
+      <p class="app-header__subtitle">Shortage pendente — BRMG01</p>
+    </div>
+    <div class="app-header__actions">
+      <button id="themeToggle" class="btn btn--ghost" type="button" aria-label="Alternar tema claro/escuro">
+        <span id="themeToggleIcon" aria-hidden="true">🌙</span>
+        <span id="themeToggleLabel">Escuro</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+
+    <section class="panel upload-panel" id="dropZone">
+      <div class="upload-panel__text">
+        <strong>Carregue o CSV exportado do BigQuery</strong>
+        <span class="text-secondary">Rode <code>query.sql</code> no BigQuery, exporte o resultado como CSV e solte o arquivo aqui (ou clique para escolher).</span>
+      </div>
+      <div class="upload-panel__controls">
+        <label class="btn btn--primary" for="fileInput">Escolher arquivo</label>
+        <input type="file" id="fileInput" accept=".csv" hidden />
+        <span id="fileStatus" class="text-muted">Nenhum arquivo carregado</span>
+      </div>
+    </section>
+
+    <section class="stat-grid" id="statGrid" aria-label="Resumo">
+      <div class="stat-tile">
+        <span class="stat-tile__label">Issues em aberto</span>
+        <span class="stat-tile__value" id="statIssues">—</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-tile__label">Quantidade total</span>
+        <span class="stat-tile__value" id="statQty">—</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-tile__label">Custo total (USD)</span>
+        <span class="stat-tile__value" id="statCost">—</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-tile__label">Endereços a validar</span>
+        <span class="stat-tile__value" id="statAddr">—</span>
+      </div>
+    </section>
+
+    <section class="panel chart-panel">
+      <div class="panel__header">
+        <h2>Custo total (USD) por destino/origem</h2>
+        <span class="text-muted">Top 10</span>
+      </div>
+      <div id="chart" class="chart" role="img" aria-label="Gráfico de barras de custo total em dólares por destino ou origem">
+        <p class="empty-state text-muted">Carregue um CSV para ver o gráfico.</p>
+      </div>
+    </section>
+
+    <section class="panel table-panel">
+      <div class="panel__header table-toolbar">
+        <h2>Detalhe das issues</h2>
+        <div class="table-toolbar__controls">
+          <input type="search" id="searchInput" placeholder="Buscar por item, inventory ID ou issue ID…" class="input" />
+          <select id="destinoFilter" class="input">
+            <option value="">Todos os destinos/origens</option>
+          </select>
+          <button id="exportBtn" class="btn btn--ghost" type="button">Exportar CSV filtrado</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th data-key="FBM_ISSUE_ID">Issue ID</th>
+              <th data-key="FBM_ISSUE_CREATED_DATE">Criado em</th>
+              <th data-key="INVENTORY_ID">Inventory ID</th>
+              <th data-key="ITEM_TITLE">Item</th>
+              <th data-key="FBM_ISSUE_CURRENT_QTY" class="num">Qtd</th>
+              <th data-key="FBM_ISSUE_CURRENT_INSURANCE_COST_USD_AMT" class="num">Custo (USD)</th>
+              <th data-key="INBOUND_SHIPMENT">Inbound</th>
+              <th data-key="DESTINO_ORIGEM">Destino/Origem</th>
+              <th data-key="END_VALIDAR">Endereços a validar</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr><td colspan="9" class="empty-state text-muted">Sem dados carregados.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-panel__count text-muted" id="rowCount"></p>
+    </section>
+
+    <details class="panel sql-panel">
+      <summary>Ver query SQL de origem (BigQuery)</summary>
+      <pre id="sqlBox"></pre>
+    </details>
+
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
