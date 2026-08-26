@@ -4,7 +4,375 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Auditoria RZ — Shortage BRMG01</title>
-<link rel="stylesheet" href="style.css" />
+<style>
+/* Auditoria RZ — Shortage BRMG01 dashboard */
+
+* {
+  box-sizing: border-box;
+}
+
+.viz-root {
+  color-scheme: light;
+  --surface-1:       #fcfcfb;   /* chart / panel surface */
+  --page-plane:      #f9f9f7;
+  --text-primary:    #0b0b0b;
+  --text-secondary:  #52514e;
+  --text-muted:      #898781;
+  --gridline:        #e1e0d9;
+  --baseline:        #c3c2b7;
+  --border:           rgba(11,11,11,0.10);
+  --series-1:         #2a78d6;   /* categorical slot 1 - blue, also sequential hue */
+  --series-1-wash:    #cde2fb;   /* sequential step 100 */
+  --status-good:      #0ca30c;
+  --status-critical:  #d03b3b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-1:      #1a1a19;
+    --page-plane:     #0d0d0d;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --gridline:       #2c2c2a;
+    --baseline:       #383835;
+    --border:          rgba(255,255,255,0.10);
+    --series-1:        #3987e5;
+    --series-1-wash:   #184f95;
+    --status-good:     #0ca30c;
+    --status-critical: #e66767;
+  }
+}
+
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-1:      #1a1a19;
+  --page-plane:     #0d0d0d;
+  --text-primary:   #ffffff;
+  --text-secondary: #c3c2b7;
+  --text-muted:     #898781;
+  --gridline:       #2c2c2a;
+  --baseline:       #383835;
+  --border:          rgba(255,255,255,0.10);
+  --series-1:        #3987e5;
+  --series-1-wash:   #184f95;
+  --status-good:     #0ca30c;
+  --status-critical: #e66767;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--page-plane);
+  color: var(--text-primary);
+}
+
+.text-secondary { color: var(--text-secondary); }
+.text-muted { color: var(--text-muted); }
+
+/* Header */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-1);
+}
+
+.app-header__title h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.app-header__subtitle {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* Layout */
+
+.app-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.panel {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.panel__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.panel__header h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Buttons & inputs */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn--primary {
+  background: var(--series-1);
+  color: #ffffff;
+}
+
+.btn--ghost {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text-primary);
+}
+
+.btn--ghost:hover {
+  background: var(--gridline);
+}
+
+.input {
+  font: inherit;
+  font-size: 13px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-primary);
+}
+
+/* Upload panel */
+
+.upload-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-style: dashed;
+}
+
+.upload-panel.is-dragover {
+  border-color: var(--series-1);
+  background: color-mix(in srgb, var(--series-1) 8%, var(--surface-1));
+}
+
+.upload-panel__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.upload-panel__controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Stat tiles */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.stat-tile {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-tile__label {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.stat-tile__value {
+  font-size: 26px;
+  font-weight: 600;
+}
+
+/* Chart */
+
+.chart {
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chart svg {
+  width: 100%;
+  height: auto;
+}
+
+.chart-row-label {
+  font-size: 12px;
+  fill: var(--text-secondary);
+}
+
+.chart-value-label {
+  font-size: 12px;
+  fill: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-gridline {
+  stroke: var(--gridline);
+  stroke-width: 1;
+}
+
+.chart-bar {
+  fill: var(--series-1);
+}
+
+.chart-bar-hit {
+  fill: transparent;
+}
+
+.chart-bar-hit:hover + .chart-bar,
+.chart-bar:hover {
+  filter: brightness(1.08);
+}
+
+/* Table */
+
+.table-toolbar {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.table-toolbar__controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  text-align: left;
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  font-weight: 600;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+thead th.num {
+  text-align: right;
+}
+
+thead th[aria-sort="ascending"]::after { content: " ▲"; }
+thead th[aria-sort="descending"]::after { content: " ▼"; }
+
+tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--gridline);
+  vertical-align: top;
+  max-width: 320px;
+}
+
+tbody td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+tbody td.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+tbody tr:hover {
+  background: color-mix(in srgb, var(--series-1) 6%, transparent);
+}
+
+.table-panel__count {
+  margin: 10px 2px 0;
+  font-size: 12px;
+}
+
+/* SQL panel */
+
+.sql-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.sql-panel pre {
+  margin-top: 14px;
+  padding: 14px;
+  background: var(--page-plane);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre;
+}
+
+.empty-state {
+  text-align: center;
+  font-size: 13px;
+  padding: 12px;
+}
+
+@media (max-width: 800px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+</style>
 </head>
 <body class="viz-root">
 
@@ -26,7 +394,7 @@
     <section class="panel upload-panel" id="dropZone">
       <div class="upload-panel__text">
         <strong>Carregue o CSV exportado do BigQuery</strong>
-        <span class="text-secondary">Rode <code>query.sql</code> no BigQuery, exporte o resultado como CSV e solte o arquivo aqui (ou clique para escolher).</span>
+        <span class="text-secondary">Rode a query (aba "Ver query SQL de origem" abaixo) no BigQuery, exporte o resultado como CSV e solte o arquivo aqui (ou clique para escolher).</span>
       </div>
       <div class="upload-panel__controls">
         <label class="btn btn--primary" for="fileInput">Escolher arquivo</label>
@@ -105,6 +473,459 @@
 
   </main>
 
-  <script src="script.js"></script>
+  <script>
+(() => {
+  "use strict";
+
+  const SQL_QUERY = `WITH
+ISSUES AS (
+  SELECT
+  WAREHOUSE_ID,
+  FBM_ISSUE_ID,
+  INVENTORY_ID,
+  JSON_EXTRACT_SCALAR(REPLACE(REPLACE(FBM_EXTERNAL_REFERENCE_JSON, '\\"{', '{'),'}\\"', '}'), '$.inbound_id') AS INBOUND_SHIPMENT,
+  -- JSON_EXTRACT_SCALAR(REPLACE(REPLACE(FBM_EXTERNAL_REFERENCE_JSON, '\\"{', '{'),'}\\"', '}'), '$.order_id') AS ORDER_ID,
+
+  FROM WHOWNER.BT_FBM_STOCK_ISSUES
+  WHERE FBM_ISSUE_TYPE = 'SHORTAGE'
+  AND FBM_ISSUE_STATUS = 'CREATED'
+  AND LEFT(WAREHOUSE_ID,2) = 'BR'
+),
+
+PICKING AS (
+
+  SELECT
+  WAREHOUSE_ID,
+  INVENTORY_ID,
+  FBM_REASON_PROCESS,
+  ADDRESS_FROM,
+  ADDRESS_TO,
+  SUM(FBM_QUANTITY) AS FBM_QUANTITY
+  FROM meli-bi-data.WHOWNER.BT_FBM_STOCK_3_MOVEMENT
+  WHERE WAREHOUSE_ID = 'BRMG01'
+  AND FBM_REASON_PROCESS LIKE '%outbound_picking_transfer%'
+  AND CAST(FBM_CREATED_DATE AS DATE) >= CURRENT_DATE()-30
+  GROUP BY ALL
+),
+
+TMWH AS (
+  SELECT
+  FSM.WAREHOUSE_ID,
+  FSM.FBM_REASON_PROCESS,
+  TIMESTAMP_ADD(FSM.FBM_CREATED_DATE, INTERVAL 1 HOUR) AS DATA_MOVIMENTO,
+  FSM.INVENTORY_ID,
+  FSM.ADDRESS_FROM,
+  FSM.FBM_QUANTITY,
+  FSM.DETACH_DESTINATION,
+  JSON_EXTRACT_SCALAR(REPLACE(REPLACE(TO_JSON_STRING(FSM.FBM_REASON_EXTERNAL_REFERENCES), '\\"{', '{'), '}\\"', '}'), '$.inbound_id') AS INBOUND_SHIPMENT,
+  STRING_AGG(CONCAT(PK.ADDRESS_FROM,"(",PK.FBM_QUANTITY,")")) AS ENDERECOS
+
+  FROM meli-bi-data.WHOWNER.BT_FBM_STOCK_3_MOVEMENT FSM
+  LEFT JOIN PICKING PK
+    ON FSM.WAREHOUSE_ID = PK.WAREHOUSE_ID
+    AND FSM.INVENTORY_ID = PK.INVENTORY_ID
+    AND FSM.ADDRESS_FROM = PK.ADDRESS_TO
+
+  WHERE FSM.WAREHOUSE_ID = 'BRMG01'
+  AND FSM.FBM_REASON_PROCESS LIKE '%transfer_multi_warehouse%'
+  AND CAST(FSM.FBM_CREATED_DATE AS DATE) >= CURRENT_DATE()-30
+  AND FSM.ADDRESS_FROM IS NOT NULL
+
+  GROUP BY ALL
+),
+
+CAZA_LOST AS (
+  SELECT
+  *
+  from meli-bi-data.WHOWNER.BT_LP_CAZA_LOST_PENDING_UNIVERSE PD
+  WHERE WAREHOUSE_ID = 'BRMG01'
+  AND FBM_ISSUE_CURRENT_INSURANCE_COST_USD_AMT >= 25
+  AND FBM_ISSUE_TYPE = 'SHORTAGE'
+)
+
+SELECT DISTINCT
+CL.WAREHOUSE_ID,
+CL.FBM_ISSUE_ID,
+CL.FBM_ISSUE_CREATED_DATE,
+CL.INVENTORY_ID,
+CL.ITEM_TITLE,
+CL.FBM_ISSUE_CURRENT_QTY,
+CL.FBM_ISSUE_CURRENT_INSURANCE_COST_USD_AMT,
+ISS.INBOUND_SHIPMENT,
+CASE WHEN ISS.WAREHOUSE_ID <> 'BRMG01' THEN ISS.WAREHOUSE_ID ELSE TMWH.DETACH_DESTINATION END AS DESTINO_ORIGEM,
+TMWH.ENDERECOS AS END_VALIDAR,
+
+FROM CAZA_LOST CL
+
+LEFT JOIN ISSUES ISS
+  ON CL.FBM_ISSUE_ID = ISS.FBM_ISSUE_ID
+LEFT JOIN TMWH
+  ON ISS.INBOUND_SHIPMENT = TMWH.INBOUND_SHIPMENT
+  AND ISS.INVENTORY_ID = TMWH.INVENTORY_ID
+
+
+WHERE CL.WAREHOUSE_ID = 'BRMG01'
+AND CL.FBM_ISSUE_TYPE = 'SHORTAGE'
+AND CL.FBM_ISSUE_STATUS = 'CREATED'
+-- AND CL.FBM_ISSUE_ID = 50000004277760`;
+
+  const COLUMNS = [
+    "WAREHOUSE_ID",
+    "FBM_ISSUE_ID",
+    "FBM_ISSUE_CREATED_DATE",
+    "INVENTORY_ID",
+    "ITEM_TITLE",
+    "FBM_ISSUE_CURRENT_QTY",
+    "FBM_ISSUE_CURRENT_INSURANCE_COST_USD_AMT",
+    "INBOUND_SHIPMENT",
+    "DESTINO_ORIGEM",
+    "END_VALIDAR",
+  ];
+
+  const NUMERIC_COLUMNS = new Set([
+    "FBM_ISSUE_CURRENT_QTY",
+    "FBM_ISSUE_CURRENT_INSURANCE_COST_USD_AMT",
+  ]);
+
+  const state = {
+    rows: [],
+    filtered: [],
+    sortKey: "FBM_ISSUE_CURRENT_INSURANCE_COST_USD_AMT",
+    sortDir: "desc",
+    search: "",
+    destino: "",
+  };
+
+  const el = (id) => document.getElementById(id);
+
+  // ---------- CSV parsing (handles quoted fields, commas, escaped quotes) ----------
+  function parseCSV(text) {
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (text[i + 1] === '"') {
+            field += '"';
+            i++;
+          } else {
+            inQuotes = false;
+          }
+        } else {
+          field += c;
+        }
+      } else if (c === '"') {
+        inQuotes = true;
+      } else if (c === ",") {
+        row.push(field);
+        field = "";
+      } else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = "";
+      } else {
+        field += c;
+      }
+    }
+    if (field.length > 0 || row.length > 0) {
+      row.push(field);
+      rows.push(row);
+    }
+    return rows.filter((r) => r.length > 1 || (r.length === 1 && r[0] !== ""));
+  }
+
+  function rowsFromCSV(text) {
+    const raw = parseCSV(text);
+    if (raw.length === 0) return [];
+    const headers = raw[0].map((h) => h.trim().toUpperCase());
+    const out = [];
+    for (let i = 1; i < raw.length; i++) {
+      const values = raw[i];
+      const obj = {};
+      headers.forEach((h, idx) => {
+        obj[h] = values[idx] !== undefined ? values[idx] : "";
+      });
+      NUMERIC_COLUMNS.forEach((key) => {
+        const n = parseFloat(String(obj[key]).replace(",", "."));
+        obj[key] = Number.isFinite(n) ? n : 0;
+      });
+      out.push(obj);
+    }
+    return out;
+  }
+
+  // ---------- Formatting ----------
+  const fmtInt = (n) => new Intl.NumberFormat("pt-BR").format(Math.round(n));
+  const fmtUSD = (n) =>
+    new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD" }).format(n);
+
+  // ---------- Rendering ----------
+  function populateDestinoFilter(rows) {
+    const select = el("destinoFilter");
+    const current = select.value;
+    const values = Array.from(
+      new Set(rows.map((r) => r.DESTINO_ORIGEM || "").filter((v) => v !== ""))
+    ).sort();
+    select.innerHTML = '<option value="">Todos os destinos/origens</option>';
+    values.forEach((v) => {
+      const opt = document.createElement("option");
+      opt.value = v;
+      opt.textContent = v;
+      select.appendChild(opt);
+    });
+    if (values.includes(current)) select.value = current;
+  }
+
+  function applyFilters() {
+    const search = state.search.trim().toLowerCase();
+    state.filtered = state.rows.filter((r) => {
+      if (state.destino && r.DESTINO_ORIGEM !== state.destino) return false;
+      if (!search) return true;
+      return [r.ITEM_TITLE, r.INVENTORY_ID, r.FBM_ISSUE_ID]
+        .join(" ")
+        .toLowerCase()
+        .includes(search);
+    });
+    sortFiltered();
+    renderStats();
+    renderChart();
+    renderTable();
+  }
+
+  function sortFiltered() {
+    const { sortKey, sortDir } = state;
+    const dir = sortDir === "asc" ? 1 : -1;
+    state.filtered.sort((a, b) => {
+      const av = a[sortKey];
+      const bv = b[sortKey];
+      if (NUMERIC_COLUMNS.has(sortKey)) return (av - bv) * dir;
+      return String(av || "").localeCompare(String(bv || "")) * dir;
+    });
+  }
+
+  function renderStats() {
+    const rows = state.filtered;
+    const totalQty = rows.reduce((s, r) => s + (r.FBM_ISSUE_CURRENT_QTY || 0), 0);
+    const totalCost = rows.reduce(
+      (s, r) => s + (r.FBM_ISSUE_CURRENT_INSURANCE_COST_USD_AMT || 0),
+      0
+    );
+    const pendingAddr = rows.filter((r) => r.END_VALIDAR && r.END_VALIDAR.trim() !== "").length;
+
+    el("statIssues").textContent = fmtInt(rows.length);
+    el("statQty").textContent = fmtInt(totalQty);
+    el("statCost").textContent = fmtUSD(totalCost);
+    el("statAddr").textContent = fmtInt(pendingAddr);
+  }
+
+  function renderChart() {
+    const container = el("chart");
+    const rows = state.filtered;
+
+    if (rows.length === 0) {
+      container.innerHTML = '<p class="empty-state text-muted">Carregue um CSV para ver o gráfico.</p>';
+      return;
+    }
+
+    const byDestino = new Map();
+    rows.forEach((r) => {
+      const key = r.DESTINO_ORIGEM && r.DESTINO_ORIGEM.trim() !== "" ? r.DESTINO_ORIGEM : "Não identificado";
+      byDestino.set(key, (byDestino.get(key) || 0) + (r.FBM_ISSUE_CURRENT_INSURANCE_COST_USD_AMT || 0));
+    });
+
+    const top = Array.from(byDestino.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10);
+
+    const maxVal = Math.max(...top.map((d) => d[1]), 1);
+    const rowH = 32;
+    const barH = 16;
+    const chartW = 640;
+    const labelW = 160;
+    const plotW = chartW - labelW - 90;
+    const chartH = top.length * rowH + 10;
+
+    let svg = `<svg viewBox="0 0 ${chartW} ${chartH}" preserveAspectRatio="xMinYMin meet" xmlns="http://www.w3.org/2000/svg">`;
+
+    // gridlines at 0/25/50/75/100%
+    for (let f = 0; f <= 1; f += 0.25) {
+      const x = labelW + plotW * f;
+      svg += `<line class="chart-gridline" x1="${x}" y1="0" x2="${x}" y2="${chartH - 10}" />`;
+    }
+
+    top.forEach(([name, value], i) => {
+      const y = i * rowH + 6;
+      const w = Math.max((value / maxVal) * plotW, 2);
+      const label = name.length > 20 ? name.slice(0, 19) + "…" : name;
+      svg += `
+        <text class="chart-row-label" x="${labelW - 10}" y="${y + barH / 2 + 4}" text-anchor="end">${escapeXML(label)}</text>
+        <rect class="chart-bar" x="${labelW}" y="${y}" width="${w}" height="${barH}" rx="4" />
+        <text class="chart-value-label" x="${labelW + w + 8}" y="${y + barH / 2 + 4}">${escapeXML(fmtUSD(value))}</text>
+        <title>${escapeXML(name)}: ${escapeXML(fmtUSD(value))}</title>
+      `;
+    });
+
+    svg += "</svg>";
+    container.innerHTML = svg;
+  }
+
+  function escapeXML(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderTable() {
+    const tbody = el("tableBody");
+    const rows = state.filtered;
+
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9" class="empty-state text-muted">Nenhum registro encontrado.</td></tr>';
+    } else {
+      tbody.innerHTML = rows
+        .map(
+          (r) => `
+        <tr>
+          <td>${escapeXML(r.FBM_ISSUE_ID)}</td>
+          <td>${escapeXML(r.FBM_ISSUE_CREATED_DATE)}</td>
+          <td>${escapeXML(r.INVENTORY_ID)}</td>
+          <td class="truncate" title="${escapeXML(r.ITEM_TITLE)}">${escapeXML(r.ITEM_TITLE)}</td>
+          <td class="num">${fmtInt(r.FBM_ISSUE_CURRENT_QTY)}</td>
+          <td class="num">${fmtUSD(r.FBM_ISSUE_CURRENT_INSURANCE_COST_USD_AMT)}</td>
+          <td>${escapeXML(r.INBOUND_SHIPMENT)}</td>
+          <td>${escapeXML(r.DESTINO_ORIGEM)}</td>
+          <td class="truncate" title="${escapeXML(r.END_VALIDAR)}">${escapeXML(r.END_VALIDAR)}</td>
+        </tr>
+      `
+        )
+        .join("");
+    }
+
+    document.querySelectorAll("#dataTable thead th").forEach((th) => {
+      th.removeAttribute("aria-sort");
+      if (th.dataset.key === state.sortKey) {
+        th.setAttribute("aria-sort", state.sortDir === "asc" ? "ascending" : "descending");
+      }
+    });
+
+    el("rowCount").textContent = `${fmtInt(rows.length)} de ${fmtInt(state.rows.length)} registros`;
+  }
+
+  // ---------- File loading ----------
+  function handleFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      state.rows = rowsFromCSV(String(reader.result));
+      el("fileStatus").textContent = `${file.name} — ${fmtInt(state.rows.length)} linhas`;
+      populateDestinoFilter(state.rows);
+      applyFilters();
+    };
+    reader.onerror = () => {
+      el("fileStatus").textContent = "Falha ao ler o arquivo.";
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  // ---------- Theme ----------
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    el("themeToggleIcon").textContent = theme === "dark" ? "☀️" : "🌙";
+    el("themeToggleLabel").textContent = theme === "dark" ? "Claro" : "Escuro";
+    localStorage.setItem("auditoriarz-theme", theme);
+  }
+
+  function initTheme() {
+    const saved = localStorage.getItem("auditoriarz-theme");
+    applyTheme(saved === "dark" || saved === "light" ? saved : "light");
+  }
+
+  // ---------- Events ----------
+  function initEvents() {
+    el("fileInput").addEventListener("change", (e) => handleFile(e.target.files[0]));
+
+    const dropZone = el("dropZone");
+    dropZone.addEventListener("click", (e) => {
+      if (e.target.closest("label, input")) return;
+      el("fileInput").click();
+    });
+    ["dragenter", "dragover"].forEach((evt) =>
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add("is-dragover");
+      })
+    );
+    ["dragleave", "drop"].forEach((evt) =>
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("is-dragover");
+      })
+    );
+    dropZone.addEventListener("drop", (e) => {
+      const file = e.dataTransfer.files[0];
+      if (file) handleFile(file);
+    });
+
+    el("searchInput").addEventListener("input", (e) => {
+      state.search = e.target.value;
+      applyFilters();
+    });
+
+    el("destinoFilter").addEventListener("change", (e) => {
+      state.destino = e.target.value;
+      applyFilters();
+    });
+
+    document.querySelectorAll("#dataTable thead th").forEach((th) => {
+      th.addEventListener("click", () => {
+        const key = th.dataset.key;
+        if (state.sortKey === key) {
+          state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+        } else {
+          state.sortKey = key;
+          state.sortDir = "asc";
+        }
+        sortFiltered();
+        renderTable();
+      });
+    });
+
+    el("exportBtn").addEventListener("click", exportFilteredCSV);
+
+    el("themeToggle").addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme");
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+  }
+
+  function exportFilteredCSV() {
+    if (state.filtered.length === 0) return;
+    const header = COLUMNS.join(",");
+    const lines = state.filtered.map((r) =>
+      COLUMNS.map((c) => `"${String(r[c] ?? "").replace(/"/g, '""')}"`).join(",")
+    );
+    const csv = [header, ...lines].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "shortage_brmg01_filtrado.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  initTheme();
+  initEvents();
+  el("sqlBox").textContent = SQL_QUERY;
+})();
+  </script>
 </body>
 </html>
