@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Auditoria de Carregamento — Auditoria RZ</title>
+
+<link
+  href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+  rel="stylesheet"
+  integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+  crossorigin="anonymous"
+/>
+<link
+  href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+  rel="stylesheet"
+/>
+
+<style>
+  :root {
+    --brz-accent: #2a78d6;
+  }
+
+  body {
+    background-color: var(--bs-tertiary-bg);
+  }
+
+  .navbar-brand small {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 400;
+    opacity: 0.8;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    gap: 6px;
+  }
+
+  .status-pill .btn-check:checked + .btn-outline-success {
+    background-color: var(--bs-success);
+    color: #fff;
+  }
+  .status-pill .btn-check:checked + .btn-outline-danger {
+    background-color: var(--bs-danger);
+    color: #fff;
+  }
+  .status-pill .btn-check:checked + .btn-outline-secondary {
+    background-color: var(--bs-secondary);
+    color: #fff;
+  }
+
+  .checklist-item {
+    border-bottom: 1px solid var(--bs-border-color);
+    padding: 0.85rem 0;
+  }
+  .checklist-item:last-child {
+    border-bottom: none;
+  }
+
+  .stat-card .display-6 {
+    font-weight: 700;
+  }
+
+  .badge-status-aprovado { background-color: var(--bs-success); }
+  .badge-status-ressalvas { background-color: #d69e00; }
+  .badge-status-reprovado { background-color: var(--bs-danger); }
+
+  .table-actions .btn {
+    padding: 0.15rem 0.45rem;
+  }
+
+  #printArea { display: none; }
+
+  @media print {
+    body * { visibility: hidden; }
+    #printArea, #printArea * { visibility: visible; }
+    #printArea {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 24px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom shadow-sm">
+  <div class="container-fluid">
+    <span class="navbar-brand mb-0">
+      Auditoria RZ
+      <small>Conferência de Carregamento</small>
+    </span>
+    <div class="d-flex align-items-center gap-2">
+      <button id="themeToggle" class="btn btn-outline-secondary btn-sm" type="button">
+        <i class="bi bi-moon-stars" id="themeIcon"></i>
+        <span id="themeLabel">Escuro</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<main class="container my-4">
+
+  <ul class="nav nav-pills mb-4" id="mainTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active" id="tab-nova-btn" data-bs-toggle="pill" data-bs-target="#tab-nova" type="button">
+        <i class="bi bi-clipboard-check"></i> Nova Auditoria
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="tab-historico-btn" data-bs-toggle="pill" data-bs-target="#tab-historico" type="button">
+        <i class="bi bi-list-check"></i> Auditorias Realizadas
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content">
+
+    <!-- ===================== NOVA AUDITORIA ===================== -->
+    <div class="tab-pane fade show active" id="tab-nova" role="tabpanel">
+      <form id="auditForm" class="needs-validation" novalidate>
+
+        <div class="card shadow-sm mb-4">
+          <div class="card-header fw-semibold">
+            <i class="bi bi-truck"></i> Identificação do Carregamento
+          </div>
+          <div class="card-body row g-3">
+
+            <div class="col-md-3">
+              <label class="form-label">Placa do veículo</label>
+              <input type="text" class="form-control text-uppercase" id="fPlaca" required maxlength="8" placeholder="ABC1D23">
+              <div class="invalid-feedback">Informe a placa.</div>
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label">Transportadora</label>
+              <input type="text" class="form-control" id="fTransportadora" required>
+              <div class="invalid-feedback">Informe a transportadora.</div>
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label">Motorista</label>
+              <input type="text" class="form-control" id="fMotorista" required>
+              <div class="invalid-feedback">Informe o motorista.</div>
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label">Nº do lacre</label>
+              <input type="text" class="form-control" id="fLacre" required>
+              <div class="invalid-feedback">Informe o número do lacre.</div>
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label">Doca</label>
+              <input type="text" class="form-control" id="fDoca" required>
+              <div class="invalid-feedback">Informe a doca.</div>
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label">Turno</label>
+              <select class="form-select" id="fTurno" required>
+                <option value="" selected disabled>Selecione</option>
+                <option>Manhã</option>
+                <option>Tarde</option>
+                <option>Noite</option>
+              </select>
+              <div class="invalid-feedback">Selecione o turno.</div>
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label">Responsável pelo carregamento</label>
+              <input type="text" class="form-control" id="fResponsavel" required>
+              <div class="invalid-feedback">Informe o responsável.</div>
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label">Auditor</label>
+              <input type="text" class="form-control" id="fAuditor" required>
+              <div class="invalid-feedback">Informe o auditor.</div>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Data/Hora da auditoria</label>
+              <input type="datetime-local" class="form-control" id="fDataHora" required>
+              <div class="invalid-feedback">Informe a data/hora.</div>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Nº do romaneio / NF-e</label>
+              <input type="text" class="form-control" id="fRomaneio">
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Quantidade de volumes prevista</label>
+              <input type="number" min="0" class="form-control" id="fVolumesPrevistos">
+            </div>
+
+          </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+          <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-ui-checks"></i> Itens de Conferência</span>
+            <small class="text-secondary">OK / Não OK / N/A</small>
+          </div>
+          <div class="card-body" id="checklistBody"></div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+          <div class="card-header fw-semibold">
+            <i class="bi bi-exclamation-triangle"></i> Divergências e Observações
+          </div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label class="form-label">Descreva avarias, faltas, sobras ou outras observações relevantes</label>
+              <textarea class="form-control" id="fObservacoes" rows="3"></textarea>
+            </div>
+
+            <div class="row g-3 align-items-end">
+              <div class="col-md-4">
+                <label class="form-label d-block">Ação corretiva necessária?</label>
+                <div class="btn-group" role="group">
+                  <input type="radio" class="btn-check" name="acaoCorretiva" id="acaoSim" value="Sim" autocomplete="off">
+                  <label class="btn btn-outline-danger" for="acaoSim">Sim</label>
+                  <input type="radio" class="btn-check" name="acaoCorretiva" id="acaoNao" value="Não" autocomplete="off" checked>
+                  <label class="btn btn-outline-success" for="acaoNao">Não</label>
+                </div>
+              </div>
+              <div class="col-md-8" id="acaoDescricaoWrap" style="display:none;">
+                <label class="form-label">Descreva a ação corretiva</label>
+                <input type="text" class="form-control" id="fAcaoDescricao">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+          <div class="card-header fw-semibold">
+            <i class="bi bi-flag"></i> Status Final da Auditoria
+          </div>
+          <div class="card-body">
+            <div class="alert alert-secondary py-2 mb-3" id="statusSuggestion">
+              Preencha o checklist para ver a sugestão de status.
+            </div>
+            <div class="btn-group" role="group" aria-label="Status final">
+              <input type="radio" class="btn-check" name="statusFinal" id="statusAprovado" value="Aprovado" autocomplete="off">
+              <label class="btn btn-outline-success" for="statusAprovado">Aprovado</label>
+
+              <input type="radio" class="btn-check" name="statusFinal" id="statusRessalvas" value="Aprovado com ressalvas" autocomplete="off">
+              <label class="btn btn-outline-warning" for="statusRessalvas">Aprovado com ressalvas</label>
+
+              <input type="radio" class="btn-check" name="statusFinal" id="statusReprovado" value="Reprovado" autocomplete="off">
+              <label class="btn btn-outline-danger" for="statusReprovado">Reprovado</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex gap-2 mb-5">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-save"></i> Salvar Auditoria
+          </button>
+          <button type="button" class="btn btn-outline-secondary" id="btnLimpar">
+            <i class="bi bi-eraser"></i> Limpar formulário
+          </button>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- ===================== HISTORICO ===================== -->
+    <div class="tab-pane fade" id="tab-historico" role="tabpanel">
+
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="card shadow-sm stat-card">
+            <div class="card-body">
+              <div class="text-secondary small">Total de auditorias</div>
+              <div class="display-6" id="statTotal">0</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card shadow-sm stat-card">
+            <div class="card-body">
+              <div class="text-secondary small">Aprovadas</div>
+              <div class="display-6 text-success" id="statAprovadas">0</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card shadow-sm stat-card">
+            <div class="card-body">
+              <div class="text-secondary small">Com ressalvas</div>
+              <div class="display-6 text-warning" id="statRessalvas">0</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card shadow-sm stat-card">
+            <div class="card-body">
+              <div class="text-secondary small">Reprovadas</div>
+              <div class="display-6 text-danger" id="statReprovadas">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm">
+        <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+          <span class="fw-semibold"><i class="bi bi-table"></i> Auditorias registradas</span>
+          <div class="d-flex gap-2 flex-wrap">
+            <input type="search" id="searchHistorico" class="form-control form-control-sm" placeholder="Buscar por placa, motorista, auditor…" style="width: 260px;">
+            <select id="filterStatus" class="form-select form-select-sm" style="width: 200px;">
+              <option value="">Todos os status</option>
+              <option value="Aprovado">Aprovado</option>
+              <option value="Aprovado com ressalvas">Aprovado com ressalvas</option>
+              <option value="Reprovado">Reprovado</option>
+            </select>
+            <button class="btn btn-sm btn-outline-secondary" id="btnExportCSV">
+              <i class="bi bi-download"></i> Exportar CSV
+            </button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Data/Hora</th>
+                <th>Placa</th>
+                <th>Transportadora</th>
+                <th>Motorista</th>
+                <th>Doca</th>
+                <th>Auditor</th>
+                <th>Status</th>
+                <th class="text-end">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="historicoBody">
+              <tr><td colspan="8" class="text-center text-secondary py-4">Nenhuma auditoria registrada.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</main>
+
+<!-- Modal de visualização / impressão -->
+<div class="modal fade" id="viewModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Detalhes da Auditoria</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="viewModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>
+        <button type="button" class="btn btn-primary" id="btnPrint"><i class="bi bi-printer"></i> Imprimir</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea"></div>
+
+<script
+  src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+  integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+  crossorigin="anonymous"
+></script>
+
+<script>
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "auditoriarz-carregamento";
+
+  const CHECKLIST_ITEMS = [
+    "Lacre aplicado corretamente e numeração confere com o documento",
+    "Veículo em condições adequadas (limpeza, sem avarias, sem odores)",
+    "Baú/carroceria sem infiltrações ou avarias que comprometam a carga",
+    "Quantidade de volumes carregados confere com o romaneio/nota fiscal",
+    "Carga distribuída e travada corretamente, sem risco de queda ou avaria",
+    "Documentação (NF-e, romaneio, CT-e) presente e conferida",
+    "Equipe de carregamento utilizando EPIs adequados",
+    "Identificação/etiquetas dos volumes visíveis e legíveis",
+    "Registro fotográfico do carregamento realizado",
+    "Início e término do carregamento dentro do horário previsto",
+  ];
+
+  const el = (id) => document.getElementById(id);
+
+  const state = {
+    audits: [],
+  };
+
+  // ---------- Persistence ----------
+  function loadAudits() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      state.audits = raw ? JSON.parse(raw) : [];
+    } catch {
+      state.audits = [];
+    }
+  }
+
+  function saveAudits() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.audits));
+  }
+
+  // ---------- Checklist rendering ----------
+  function renderChecklist() {
+    const container = el("checklistBody");
+    container.innerHTML = CHECKLIST_ITEMS.map((label, idx) => `
+      <div class="checklist-item">
+        <div class="row align-items-center g-2">
+          <div class="col-md-6">
+            <span>${idx + 1}. ${escapeHTML(label)}</span>
+          </div>
+          <div class="col-md-3">
+            <div class="btn-group status-pill" role="group">
+              <input type="radio" class="btn-check checklist-status" name="check-${idx}" id="check-${idx}-ok" value="OK" autocomplete="off" data-idx="${idx}">
+              <label class="btn btn-outline-success btn-sm" for="check-${idx}-ok">OK</label>
+
+              <input type="radio" class="btn-check checklist-status" name="check-${idx}" id="check-${idx}-nok" value="Não OK" autocomplete="off" data-idx="${idx}">
+              <label class="btn btn-outline-danger btn-sm" for="check-${idx}-nok">Não OK</label>
+
+              <input type="radio" class="btn-check checklist-status" name="check-${idx}" id="check-${idx}-na" value="N/A" autocomplete="off" data-idx="${idx}">
+              <label class="btn btn-outline-secondary btn-sm" for="check-${idx}-na">N/A</label>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <input type="text" class="form-control form-control-sm checklist-obs" data-idx="${idx}" placeholder="Observação (opcional)">
+          </div>
+        </div>
+      </div>
+    `).join("");
+
+    container.querySelectorAll(".checklist-status").forEach((input) => {
+      input.addEventListener("change", updateStatusSuggestion);
+    });
+  }
+
+  function updateStatusSuggestion() {
+    const values = CHECKLIST_ITEMS.map((_, idx) => {
+      const checked = document.querySelector(`input[name="check-${idx}"]:checked`);
+      return checked ? checked.value : null;
+    });
+
+    const answered = values.filter((v) => v !== null).length;
+    const nokCount = values.filter((v) => v === "Não OK").length;
+    const box = el("statusSuggestion");
+
+    if (answered === 0) {
+      box.className = "alert alert-secondary py-2 mb-3";
+      box.textContent = "Preencha o checklist para ver a sugestão de status.";
+      return;
+    }
+
+    let suggestion, cls;
+    if (nokCount === 0) {
+      suggestion = "Aprovado";
+      cls = "alert-success";
+    } else if (nokCount <= 2) {
+      suggestion = "Aprovado com ressalvas";
+      cls = "alert-warning";
+    } else {
+      suggestion = "Reprovado";
+      cls = "alert-danger";
+    }
+
+    box.className = `alert ${cls} py-2 mb-3`;
+    box.textContent = `Sugestão com base no checklist (${nokCount} item(ns) "Não OK"): ${suggestion}. Você pode ajustar o status final manualmente abaixo.`;
+  }
+
+  function getChecklistData() {
+    return CHECKLIST_ITEMS.map((label, idx) => {
+      const checked = document.querySelector(`input[name="check-${idx}"]:checked`);
+      const obsInput = document.querySelector(`.checklist-obs[data-idx="${idx}"]`);
+      return {
+        item: label,
+        status: checked ? checked.value : "N/A",
+        obs: obsInput ? obsInput.value.trim() : "",
+      };
+    });
+  }
+
+  // ---------- Form ----------
+  function resetForm() {
+    const form = el("auditForm");
+    form.reset();
+    form.classList.remove("was-validated");
+    renderChecklist();
+    updateStatusSuggestion();
+    el("acaoDescricaoWrap").style.display = "none";
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    el("fDataHora").value = now.toISOString().slice(0, 16);
+  }
+
+  function escapeHTML(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const form = el("auditForm");
+
+    const statusFinal = document.querySelector('input[name="statusFinal"]:checked');
+
+    if (!form.checkValidity() || !statusFinal) {
+      form.classList.add("was-validated");
+      if (!statusFinal) {
+        el("statusSuggestion").classList.add("border", "border-danger");
+      }
+      return;
+    }
+
+    const audit = {
+      id: `AUD-${Date.now()}`,
+      placa: el("fPlaca").value.trim().toUpperCase(),
+      transportadora: el("fTransportadora").value.trim(),
+      motorista: el("fMotorista").value.trim(),
+      lacre: el("fLacre").value.trim(),
+      doca: el("fDoca").value.trim(),
+      turno: el("fTurno").value,
+      responsavel: el("fResponsavel").value.trim(),
+      auditor: el("fAuditor").value.trim(),
+      dataHora: el("fDataHora").value,
+      romaneio: el("fRomaneio").value.trim(),
+      volumesPrevistos: el("fVolumesPrevistos").value,
+      checklist: getChecklistData(),
+      observacoes: el("fObservacoes").value.trim(),
+      acaoCorretiva: document.querySelector('input[name="acaoCorretiva"]:checked').value,
+      acaoDescricao: el("fAcaoDescricao").value.trim(),
+      statusFinal: statusFinal.value,
+      criadoEm: new Date().toISOString(),
+    };
+
+    state.audits.unshift(audit);
+    saveAudits();
+    renderHistorico();
+    resetForm();
+
+    const tabHistorico = new bootstrap.Tab(el("tab-historico-btn"));
+    tabHistorico.show();
+  }
+
+  // ---------- Historico ----------
+  function statusBadgeClass(status) {
+    if (status === "Aprovado") return "badge-status-aprovado";
+    if (status === "Aprovado com ressalvas") return "badge-status-ressalvas";
+    return "badge-status-reprovado";
+  }
+
+  function getFilteredAudits() {
+    const search = el("searchHistorico").value.trim().toLowerCase();
+    const statusFilter = el("filterStatus").value;
+    return state.audits.filter((a) => {
+      if (statusFilter && a.statusFinal !== statusFilter) return false;
+      if (!search) return true;
+      return [a.placa, a.motorista, a.auditor, a.transportadora]
+        .join(" ")
+        .toLowerCase()
+        .includes(search);
+    });
+  }
+
+  function renderStats() {
+    const total = state.audits.length;
+    const aprovadas = state.audits.filter((a) => a.statusFinal === "Aprovado").length;
+    const ressalvas = state.audits.filter((a) => a.statusFinal === "Aprovado com ressalvas").length;
+    const reprovadas = state.audits.filter((a) => a.statusFinal === "Reprovado").length;
+
+    el("statTotal").textContent = total;
+    el("statAprovadas").textContent = aprovadas;
+    el("statRessalvas").textContent = ressalvas;
+    el("statReprovadas").textContent = reprovadas;
+  }
+
+  function renderHistorico() {
+    renderStats();
+    const rows = getFilteredAudits();
+    const tbody = el("historicoBody");
+
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-secondary py-4">Nenhuma auditoria encontrada.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map((a) => `
+      <tr>
+        <td>${formatDateTime(a.dataHora)}</td>
+        <td>${escapeHTML(a.placa)}</td>
+        <td>${escapeHTML(a.transportadora)}</td>
+        <td>${escapeHTML(a.motorista)}</td>
+        <td>${escapeHTML(a.doca)}</td>
+        <td>${escapeHTML(a.auditor)}</td>
+        <td><span class="badge ${statusBadgeClass(a.statusFinal)}">${escapeHTML(a.statusFinal)}</span></td>
+        <td class="text-end table-actions">
+          <button class="btn btn-sm btn-outline-primary" data-action="view" data-id="${a.id}"><i class="bi bi-eye"></i></button>
+          <button class="btn btn-sm btn-outline-danger" data-action="delete" data-id="${a.id}"><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  function formatDateTime(value) {
+    if (!value) return "—";
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return value;
+    return d.toLocaleString("pt-BR");
+  }
+
+  function buildAuditDetailHTML(a) {
+    const checklistRows = a.checklist.map((c, idx) => `
+      <tr>
+        <td>${idx + 1}. ${escapeHTML(c.item)}</td>
+        <td><span class="badge ${c.status === "OK" ? "text-bg-success" : c.status === "Não OK" ? "text-bg-danger" : "text-bg-secondary"}">${escapeHTML(c.status)}</span></td>
+        <td>${escapeHTML(c.obs) || "—"}</td>
+      </tr>
+    `).join("");
+
+    return `
+      <h5>Carregamento — ${escapeHTML(a.placa)}</h5>
+      <p class="text-secondary mb-3">Auditoria ${escapeHTML(a.id)} — ${formatDateTime(a.dataHora)}</p>
+
+      <div class="row g-2 mb-3">
+        <div class="col-md-4"><strong>Transportadora:</strong> ${escapeHTML(a.transportadora)}</div>
+        <div class="col-md-4"><strong>Motorista:</strong> ${escapeHTML(a.motorista)}</div>
+        <div class="col-md-4"><strong>Lacre:</strong> ${escapeHTML(a.lacre)}</div>
+        <div class="col-md-4"><strong>Doca:</strong> ${escapeHTML(a.doca)}</div>
+        <div class="col-md-4"><strong>Turno:</strong> ${escapeHTML(a.turno)}</div>
+        <div class="col-md-4"><strong>Responsável:</strong> ${escapeHTML(a.responsavel)}</div>
+        <div class="col-md-4"><strong>Auditor:</strong> ${escapeHTML(a.auditor)}</div>
+        <div class="col-md-4"><strong>Romaneio/NF-e:</strong> ${escapeHTML(a.romaneio) || "—"}</div>
+        <div class="col-md-4"><strong>Volumes previstos:</strong> ${escapeHTML(a.volumesPrevistos) || "—"}</div>
+      </div>
+
+      <table class="table table-sm table-bordered">
+        <thead><tr><th>Item</th><th>Status</th><th>Observação</th></tr></thead>
+        <tbody>${checklistRows}</tbody>
+      </table>
+
+      <p><strong>Divergências/observações gerais:</strong><br>${escapeHTML(a.observacoes) || "—"}</p>
+      <p><strong>Ação corretiva necessária:</strong> ${escapeHTML(a.acaoCorretiva)}${a.acaoDescricao ? " — " + escapeHTML(a.acaoDescricao) : ""}</p>
+      <p><strong>Status final:</strong> <span class="badge ${statusBadgeClass(a.statusFinal)}">${escapeHTML(a.statusFinal)}</span></p>
+    `;
+  }
+
+  let currentViewId = null;
+
+  function handleHistoricoClick(e) {
+    const btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const audit = state.audits.find((a) => a.id === id);
+    if (!audit) return;
+
+    if (btn.dataset.action === "view") {
+      currentViewId = id;
+      el("viewModalBody").innerHTML = buildAuditDetailHTML(audit);
+      new bootstrap.Modal(el("viewModal")).show();
+    } else if (btn.dataset.action === "delete") {
+      if (confirm(`Excluir a auditoria ${audit.id} (placa ${audit.placa})?`)) {
+        state.audits = state.audits.filter((a) => a.id !== id);
+        saveAudits();
+        renderHistorico();
+      }
+    }
+  }
+
+  function handlePrint() {
+    if (!currentViewId) return;
+    const audit = state.audits.find((a) => a.id === currentViewId);
+    if (!audit) return;
+    el("printArea").innerHTML = buildAuditDetailHTML(audit);
+    window.print();
+  }
+
+  // ---------- CSV export ----------
+  function exportCSV() {
+    const rows = getFilteredAudits();
+    if (rows.length === 0) return;
+
+    const header = [
+      "ID", "Data/Hora", "Placa", "Transportadora", "Motorista", "Lacre", "Doca", "Turno",
+      "Responsavel", "Auditor", "Romaneio", "VolumesPrevistos", "Observacoes",
+      "AcaoCorretiva", "AcaoDescricao", "StatusFinal", "ItensNaoOK",
+    ];
+
+    const lines = rows.map((a) => {
+      const nokItems = a.checklist.filter((c) => c.status === "Não OK").map((c) => c.item).join(" | ");
+      return [
+        a.id, a.dataHora, a.placa, a.transportadora, a.motorista, a.lacre, a.doca, a.turno,
+        a.responsavel, a.auditor, a.romaneio, a.volumesPrevistos, a.observacoes,
+        a.acaoCorretiva, a.acaoDescricao, a.statusFinal, nokItems,
+      ].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",");
+    });
+
+    const csv = [header.join(","), ...lines].join("\n");
+    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "auditorias_carregamento.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // ---------- Theme ----------
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-bs-theme", theme);
+    el("themeIcon").className = theme === "dark" ? "bi bi-sun" : "bi bi-moon-stars";
+    el("themeLabel").textContent = theme === "dark" ? "Claro" : "Escuro";
+    localStorage.setItem("auditoriarz-theme", theme);
+  }
+
+  function initTheme() {
+    const saved = localStorage.getItem("auditoriarz-theme");
+    applyTheme(saved === "dark" ? "dark" : "light");
+  }
+
+  // ---------- Events ----------
+  function initEvents() {
+    el("auditForm").addEventListener("submit", handleSubmit);
+    el("btnLimpar").addEventListener("click", resetForm);
+
+    document.querySelectorAll('input[name="acaoCorretiva"]').forEach((input) => {
+      input.addEventListener("change", (e) => {
+        el("acaoDescricaoWrap").style.display = e.target.value === "Sim" ? "block" : "none";
+      });
+    });
+
+    el("searchHistorico").addEventListener("input", renderHistorico);
+    el("filterStatus").addEventListener("change", renderHistorico);
+    el("historicoBody").addEventListener("click", handleHistoricoClick);
+    el("btnExportCSV").addEventListener("click", exportCSV);
+    el("btnPrint").addEventListener("click", handlePrint);
+
+    el("themeToggle").addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-bs-theme");
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+  }
+
+  // ---------- Init ----------
+  initTheme();
+  loadAudits();
+  renderChecklist();
+  resetForm();
+  initEvents();
+  renderHistorico();
+})();
+</script>
+
+</body>
+</html>
